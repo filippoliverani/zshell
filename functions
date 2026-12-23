@@ -1,0 +1,65 @@
+function md() {
+  mkdir -p "$1" && cd "$1"
+}
+
+function search() {
+  find . -name "$1"
+}
+
+replace() {
+  find . -name "$1" -type f -exec sed -i '' "s/$2/$3/g" {} +
+}
+
+open-tunnel() {
+  ssh -g -R 2222:localhost:22 "$1"
+}
+
+enter-tunnel() {
+  ssh -t "$1" "ssh -p 2222 $2@localhost"
+}
+
+tmux-new() {
+  local name=${1-tmux}
+  local dir=${2-~}
+  tmux new-session -d -c "$dir" -s "$name"
+  tmux new-window -t "$name:2" -c "$dir"
+  tmux new-window -t "$name:3" -c "$dir"
+  tmux select-window -t "$name:1"
+  tmux switch-client -t "$name"
+}
+
+reset-dns() {
+  sudo networksetup -listallnetworkservices | grep -v "An asterisk" | while read -r service
+  do
+    sudo networksetup -setdnsservers "$service" 1.1.1.1
+    sudo networksetup -setsearchdomains "$service" lan
+  done
+  sudo dscacheutil -flushcache
+  sudo killall -HUP mDNSResponder
+}
+
+reset-wifi() {
+  sudo networksetup -removepreferredwirelessnetwork en0 "$1"
+  sudo networksetup -setairportpower en0 off
+  sudo networksetup -setairportpower en0 on
+  sudo networksetup -setairportnetwork en0 "$1"
+}
+
+set-wifi-macaddress() {
+  local random_address=$(openssl rand -hex 6 | sed 's/\(..\)/\1:/g; s/.$//')
+  local address=${1-$random_address}
+  sudo ifconfig en0 ether "$address"
+  sudo networksetup -setairportpower en0 off
+  sudo networksetup -setairportpower en0 on
+}
+
+lsop() {
+  sudo lsof -i ":$1"
+}
+
+rmb() {
+  git branch --merged | command grep -Ev '^[*+]|^ *(main|master)$' | while read -r branch
+  do
+    git branch -d "$branch"
+  done
+}

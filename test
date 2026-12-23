@@ -1,0 +1,77 @@
+#!/bin/zsh
+
+root=${0:A:h}
+scratch=$(mktemp -d)
+trap 'command rm -rf -- "$scratch"' EXIT
+failures=0
+
+check() {
+  if [[ $2 == "$3" ]]; then
+    print "ok   $1"
+  else
+    print "FAIL $1\n  expected: ${(q+)2}\n  actual:   ${(q+)3}"
+    (( failures++ ))
+  fi
+}
+
+startup_errors() {
+  local home=$scratch/home-$1
+  mkdir -p $home
+  ln -sf $root/zshrc $home/.zshrc
+  env -i HOME=$home ZDOTDIR=$home TERM=xterm-256color PATH=/usr/bin:/bin ${=2} \
+    script -q /dev/null zsh -i -c exit 2>&1 </dev/null | tr -d '\r\004\010' | sed 's/^\^D//'
+}
+
+compdump_state() {
+  local HOME=$1
+  mkdir -p $HOME
+  touch -t $2 $HOME/.zcompdump
+  eval "$(sed -n '/^_zcompdump_stale=/p' $root/zshrc)"
+  (( $#_zcompdump_stale )) && print stale || print fresh
+}
+
+source $root/functions
+
+check 'md creates and enters a directory with spaces' "$scratch/a b/c" \
+  "$(cd $scratch && md 'a b/c' >/dev/null && pwd -P | sed "s|^${scratch:A}|$scratch|")"
+
+mkdir -p $scratch/tree/sub
+print 'foo bar' > $scratch/tree/sub/note.txt
+print 'foo' > $scratch/tree/keep.md
+
+check 'search finds files by name pattern' './sub/note.txt' \
+  "$(cd $scratch/tree && search '*.txt')"
+
+(cd $scratch/tree && replace '*.txt' foo baz)
+check 'replace rewrites matching files' 'baz bar' "$(< $scratch/tree/sub/note.txt)"
+check 'replace leaves other files alone' 'foo' "$(< $scratch/tree/keep.md)"
+check 'replace leaves no backup files' '' "$(cd $scratch/tree && find . -name '*.txt?*')"
+
+git init -q -b master $scratch/repo
+(
+  cd $scratch/repo
+  git -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m first
+  git branch merged
+  git checkout -q -b unmerged
+  git -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m second
+  git checkout -q master
+  rmb >/dev/null 2>&1
+)
+check 'rmb deletes merged branches only' 'master unmerged' \
+  "$(git -C $scratch/repo branch --format='%(refname:short)' | tr '\n' ' ' | sed 's/ $//')"
+
+check 'compinit cache check sees a fresh dump as fresh' 'fresh' \
+  "$(compdump_state $scratch/fresh "$(date +%Y%m%d%H%M)")"
+check 'compinit cache check sees a two-day-old dump as stale' 'stale' \
+  "$(compdump_state $scratch/stale "$(date -v-2d +%Y%m%d%H%M)")"
+
+check 'no user-specific paths in tracked config' '' \
+  "$(cd $root && grep -n '/Users/' zshrc zsh_aliases functions fzf.zsh catppuccin bootstrap)"
+
+check 'interactive shell starts cleanly' '' "$(startup_errors brew '')"
+check 'interactive shell starts cleanly without Homebrew tools' '' \
+  "$(startup_errors nobrew "HOMEBREW_PREFIX=$scratch/nobrew")"
+check 'ZSHELL_HOME follows the clone location' "$root" \
+  "$(home=$scratch/home-brew; env -i HOME=$home ZDOTDIR=$home TERM=xterm-256color PATH=/usr/bin:/bin zsh -i -c 'print $ZSHELL_HOME' 2>/dev/null </dev/null)"
+
+(( failures == 0 )) || { print "\n$failures failed"; exit 1 }

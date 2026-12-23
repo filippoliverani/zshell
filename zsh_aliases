@@ -1,0 +1,150 @@
+[[ -n "$CLAUDECODE" ]] && return   # interactive conveniences (cp -i, diff=delta, ls=eza) stay out of Claude Code tool shells
+# modified commands
+alias ..='cd ..'
+alias ack='grc rg'
+alias bc='bc -l'
+alias cat='bat'
+alias df='dfc'
+alias dig='doggo'
+alias diff='delta'
+alias du='ncdu'
+alias grep='grep --color=auto'
+alias man='tldr'
+alias mkdir='mkdir -p -v'
+alias more='less'
+alias ping='gping'
+alias svi='sudo vim'
+alias tails='grc tail'
+alias top='btop'
+alias tree='ranger'
+alias vi='vim'
+alias wget='grc wget -c'
+
+# new commands
+alias da='date "+%A, %B %d, %Y [%T]"'
+alias du1='command du -h -d 1'
+alias hist='history | grep'
+alias openports='sudo lsof -PiTCP -sTCP:LISTEN'
+alias pg='grc ps -Af | grep'
+alias ip='command dig +short myip.opendns.com @resolver1.opendns.com'
+
+# privileged access
+if [ $UID -ne 0 ]; then
+  alias sudo='sudo '
+  alias scat='sudo cat'
+  alias svim='sudo vim'
+  alias root='sudo su'
+  alias reboot='sudo reboot'
+  alias halt='sudo halt'
+fi
+
+# ls
+alias ls='eza -alf --color=auto'
+alias lr='eza -R'
+alias ll='eza -al'
+alias la='ll -A'
+alias lx='ll -s extension'         # sort by extension
+alias lz='ll -s size'              # sort by size
+alias lt='ll -s modified'          # sort by date
+alias lm='la | more'
+
+# safety features
+alias cp='cp -i'
+alias mv='mv -i'
+alias rm='rm -i'                    # 'rm -i' prompts for every file
+alias ln='ln -i'
+
+#upgrade
+alias reset-ruby='brew uninstall --force --ignore-dependencies --yes ruby && sudo rm -rf "${HOMEBREW_PREFIX:?}/lib/ruby" && brew install ruby && gem-upgrade && gem install bundler'
+alias osx-upgrade="sudo softwareupdate -ia"
+alias brew-upgrade='cd "$(brew --repository)" && git fetch --prune origin && default_branch="$(git remote show origin | sed -n '\''s/.*HEAD branch: //p'\'')" && git reset --hard "origin/${default_branch}" && cd - > /dev/null && brew update && brew bundle --global && brew upgrade --yes && brew upgrade --yes --cask --greedy && brew cleanup'
+alias gem-upgrade="gem update --system; gem update"
+alias pipx-upgrade="pipx upgrade-all"
+alias npm-upgrade="npm update -g"
+alias nvim-upgrade="nvim --headless '+Lazy! sync' +qa"
+alias gh-upgrade="gh extension upgrade --all"
+alias upgrade="osx-upgrade; brew-upgrade; gem-upgrade; pipx-upgrade; npm-upgrade; nvim-upgrade; gh-upgrade"
+
+#racket
+alias rrepl="racket -i -p neil/sicp -l xrepl"
+
+#tmux
+alias t="tmux"
+alias tn="tmux-new"
+alias ta="tmux a -t"
+alias tl="tmux ls"
+
+#git
+alias g="git"
+alias gl="git pl"
+alias ga="git aa"
+alias gbr="git br"
+alias gci="git ci -m"
+alias gco="git co --"
+alias gdc="git dc"
+alias gdf="git df"
+alias gfu="git fu"
+alias glg="git lg"
+alias gmv="git mv"
+alias gpl="git pl; git submodule update"
+alias gps="git ps"
+alias grb="git rb"
+alias gre="git remote -v"
+alias grm="git rm"
+alias gst="git st"
+alias guc="git uc"
+alias gundo="git reset --soft HEAD~1"
+alias gus="git us"
+
+#bundler
+alias bi="bundle install"
+alias bu="bundle update"
+alias be="bundle exec"
+alias ber="bundle exec rake"
+
+#vagrant
+alias v="vagrant"
+alias vs="vagrant ssh"
+alias vu="vagrant up"
+alias vp="vagrant provision"
+alias vh="vagrant halt"
+alias vr="vagrant reload"
+alias vd="vagrant destroy"
+
+#docker
+alias d="docker"
+alias dr="docker run"
+alias db="docker build"
+alias dp="docker pull"
+alias dps="docker ps"
+alias di="docker images"
+alias dcu="docker compose up"
+alias dcr="docker compose run --rm"
+
+#rails
+alias railss="(bundle check || bundle install) && \
+  yarn && \
+  bin/rake clear && \
+  bin/rake heroku:local"
+
+#work session
+alias start-working="brew services start ${POSTGRES_HOME:t} & \
+  brew services start redis & \
+  open -a 'Firefox Developer Edition' & \
+  open -a Loopback & \
+  open -a 'Audio Hijack' & \
+  open -a 'Elgato Control Center' & \
+  open -a Slack &"
+
+alias stop-working="brew services stop ${POSTGRES_HOME:t} & \
+  brew services stop redis & \
+  osascript \
+  -e 'quit app \"Firefox Developer Edition\"' \
+  -e 'quit app \"Loopback\"' \
+  -e 'quit app \"Audio Hijack\"' \
+  -e 'quit app \"Elgato Control Center\"' \
+  -e 'quit app \"Slack\"'"
+
+# Mac as a server: never sleep (lid closed too), screen off now / restore defaults
+alias server-on='sudo pmset -c sleep 0 displaysleep 2 && sudo pmset -a disablesleep 1 && pmset displaysleepnow'
+alias server-off='sudo pmset -c sleep 1 displaysleep 5 && sudo pmset -a disablesleep 0'

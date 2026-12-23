@@ -1,0 +1,30 @@
+#!/bin/sh
+
+set -eu
+
+repo=$(cd "$(dirname "$0")" && pwd)
+
+if ! command -v brew >/dev/null; then
+  echo "Homebrew is required: https://brew.sh" >&2
+  exit 1
+fi
+
+brew install \
+  atuin bat btop dfc doggo eza fd fzf git-delta gping grc ncdu ranger ripgrep \
+  starship tlrc zoxide zsh zsh-autosuggestions zsh-completions \
+  zsh-fast-syntax-highlighting
+
+if [ -e "$HOME/.zshrc" ] && [ ! -L "$HOME/.zshrc" ]; then
+  mv "$HOME/.zshrc" "$HOME/.zshrc.pre-zshell"
+  echo "Existing ~/.zshrc moved to ~/.zshrc.pre-zshell"
+fi
+ln -sf "$repo/zshrc" "$HOME/.zshrc"
+mkdir -p "$HOME/.zsh_cache"
+
+zsh_path="$(brew --prefix)/bin/zsh"
+if ! grep -qxF "$zsh_path" /etc/shells; then
+  echo "$zsh_path" | sudo tee -a /etc/shells >/dev/null
+fi
+if [ "$SHELL" != "$zsh_path" ]; then
+  chsh -s "$zsh_path"
+fi
